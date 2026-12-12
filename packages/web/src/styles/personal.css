@@ -570,3 +570,65 @@ html[data-bg-image="on"] .card { background: var(--bg-raised); }
   border-radius: var(--radius-sm, 6px);
 }
 .model .hint, .catalog-card .hint { margin: var(--space-1) 0 0; color: var(--text-faint); font-size: var(--text-xs); }
+
+/* Tema sayfası: Çizimlerim. Pixel art bulanıklaşmasın diye pixelated. */
+.drawings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: var(--space-3);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.drawing { display: grid; gap: 0.4rem; justify-items: center; }
+.drawing__frame {
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+  overflow: hidden;
+}
+.drawing__frame img { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: pixelated; }
+.drawing__name {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Masaüstü pet'i */
+.pet-card { display: grid; gap: var(--space-3); }
+.pet-card__profiles { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
+.pet-card__profiles .pet-field { min-width: 14rem; }
+.pet-card__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-3) var(--space-4); }
+.pet-card__checks { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.pet-card__actions { margin-top: var(--space-2); align-items: center; }
+.pet-field { display: grid; gap: 0.3rem; font-size: 0.9rem; color: var(--text-muted); }
+.pet-field--inline { grid-template-columns: auto 4.5rem; align-items: center; gap: 0.4rem; }
+.pet-slots { display: grid; gap: var(--space-2); list-style: none; padding: 0; margin: 0; }
+.pet-slot { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr; gap: var(--space-3); align-items: center; }
+.pet-slot--custom { grid-template-columns: minmax(8rem, 1fr) minmax(12rem, 1.4fr) minmax(9rem, 1fr) auto auto; }
+.pet-slot__label { font-size: 0.9rem; }
+.pet-slot__req { color: var(--accent); }
+.pet-slot__pick { display: flex; gap: var(--space-2); align-items: center; min-width: 0; }
+.pet-slot__pick select { flex: 1; min-width: 0; }
+.pet-slot__thumb {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+  overflow: hidden;
+}
+.pet-slot__thumb img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+@media (max-width: 52rem) {
+  .pet-slot, .pet-slot--custom { grid-template-columns: 1fr; }
+}
