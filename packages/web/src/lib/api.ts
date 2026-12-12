@@ -1,5 +1,6 @@
 import { TOKEN_FRAGMENT_KEY } from "@studio/shared/constants";
 import { readSession, writeSession } from "./storage";
+import type { PetStartRequest } from "./pet-profiles";
 import type { SystemInfo, Telemetry, HealthStatus } from "@studio/shared";
 
 const TOKEN_STORAGE_KEY = "studio.session-token";
@@ -734,6 +735,20 @@ export interface TerminalInfo {
   cwd: string;
   alive: boolean;
 }
+
+export interface PetStatus {
+  supported: boolean;
+  running: boolean;
+  /** Pet açılırken kapandıysa sebebi. */
+  error: string | null;
+}
+
+export const petApi = {
+  status: () => request<PetStatus>("/api/pet"),
+  start: (profile: PetStartRequest) =>
+    request<PetStatus>("/api/pet/start", { method: "POST", body: JSON.stringify(profile) }),
+  stop: () => request<PetStatus>("/api/pet/stop", { method: "POST" }),
+};
 
 export const terminalApi = {
   list: () => request<{ sessions: TerminalInfo[] }>("/api/terminal"),

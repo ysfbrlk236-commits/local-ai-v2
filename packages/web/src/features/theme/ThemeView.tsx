@@ -10,6 +10,8 @@ import {
 import { mediaKindOf } from "../../lib/media-store";
 import { useUi } from "../../stores/ui";
 import { ColorPicker } from "./ColorPicker";
+import { DrawingsCard } from "./DrawingsCard";
+import { PetCard } from "./PetCard";
 
 const GROUPS = ["general", "layout", "chat", "terminal"] as const;
 
@@ -176,6 +178,12 @@ export function ThemeView() {
           </div>
         </div>
       </section>
+
+      {/* Çizimlerim (pixel art, sprite, animasyonlu GIF) */}
+      <DrawingsCard />
+
+      {/* Masaüstü pet'i: profiller, boyut, hareket, animasyon yuvaları */}
+      <PetCard />
 
       {/* Yerleşim */}
       <section className="card">

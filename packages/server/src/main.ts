@@ -7,6 +7,7 @@ import { stopSd } from "./engines/sd.js";
 import { disconnectAll } from "./agent/mcp.js";
 import { closeBrowser } from "./browser/session.js";
 import { closeAllTerminals } from "./terminal/session.js";
+import { setPetServer, stopPet } from "./desktop/pet.js";
 
 async function start(): Promise<void> {
   ensureDataDirs();
@@ -16,6 +17,8 @@ async function start(): Promise<void> {
   reapOrphans();
 
   const studio = await startStudioServer({ token: SESSION_TOKEN }, PREFERRED_PORT);
+
+  setPetServer(studio.port, SESSION_TOKEN);
 
   const url = `http://${HOST}:${studio.port}/#t=${SESSION_TOKEN}`;
   // Launcher bu satırı stdout'tan okuyup tarayıcıyı açar ve ekranda göstermez.
@@ -32,6 +35,7 @@ async function start(): Promise<void> {
     // Motor ve MCP süreçleri önce: aksi hâlde sahipsiz kalıp belleği
     // tutmaya devam ederler.
     closeAllTerminals();
+    stopPet();
     await Promise.allSettled([
       stopLlama(),
       stopEmbedding(),

@@ -22,6 +22,18 @@
   nesil modeller ayıklandı. OpenRouter'ın ücretsiz modelleri listede öne çıkar.
 - **Windows kurulumu** — tek tıkla kurulum, masaüstünde ve Başlat menüsünde
   simgeli kısayol, kendi penceresinde açılış, "Yüklü uygulamalar"dan kaldırma.
+- **Çizimlerim** — tema sekmesinde pixel art, sprite ve animasyonlu GIF
+  yükleme ve önizleme. Örnek olarak altı kanatlı tek gözlü bir melek
+  (`packages/web/public/ornek-cizimler/`) gelir.
+- **Masaüstü pet'i (Windows)** — çizimlerden masaüstünde gezen bir karakter.
+  Üstüne tıklayınca model listesi (indirilmiş yerel modeller ve anahtarı
+  girilmiş sağlayıcılar), model seçince bulut şeklinde sohbet balonu açılır;
+  cevap, soru hangi dilde sorulduysa o dilde gelir. Birden çok pet profili,
+  ad, boyut, yatay ya da 8 yönde hareket, isteğe bağlı yerçekimi, imleçten
+  kaçma, uyku; durma, yürüme, konuşma, kaçma, uyku, tutulma ve düşme
+  animasyon yuvaları ile kullanıcının kendi animasyonları için boş yuvalar.
+  Ek kurulum gerekmez: pencere Windows'ta hazır gelen PowerShell ve WinForms
+  ile çizilir.
 
 ### Windows'a kurulum
 

@@ -12,6 +12,7 @@ import { registerConversationRoutes } from "./routes/conversations.js";
 import { registerImageRoutes } from "./routes/images.js";
 import { registerKnowledgeRoutes } from "./routes/knowledge.js";
 import { registerModelRoutes } from "./routes/models.js";
+import { registerPetRoutes } from "./routes/pet.js";
 import { registerSettingsRoutes } from "./routes/settings.js";
 import { registerSystemRoutes } from "./routes/system.js";
 import { registerTerminalRoutes } from "./routes/terminal.js";
@@ -43,6 +44,7 @@ export function buildRouter(): Router {
   registerImageRoutes(router);
   registerAudioRoutes(router);
   registerTerminalRoutes(router);
+  registerPetRoutes(router);
   return router;
 }
 
