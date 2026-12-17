@@ -22,6 +22,11 @@
   nesil modeller ayıklandı. OpenRouter'ın ücretsiz modelleri listede öne çıkar.
 - **Windows kurulumu** — tek tıkla kurulum, masaüstünde ve Başlat menüsünde
   simgeli kısayol, kendi penceresinde açılış, "Yüklü uygulamalar"dan kaldırma.
+- **Daha sağlam ilk kurulum** — motor indirmesi ilerleme (yüzde, MB, hız)
+  gösterir; 60 saniye veri gelmezse keser ve 3 kez yeniden dener. Aynı anda
+  iki pencere açılırsa ikincisi birinciyi bekler, motoru ikinci kez indirmez.
+  CUDA'da motor yerine yalnızca DLL arşivinin inmesi ve konsolun "Seç"
+  modunda kurulumun durması düzeltildi.
 - **Çizimlerim** — tema sekmesinde pixel art, sprite ve animasyonlu GIF
   yükleme ve önizleme. Örnek olarak altı kanatlı tek gözlü bir melek
   (`packages/web/public/ornek-cizimler/`) gelir.

@@ -11,8 +11,12 @@
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
+import https from "node:https";
 import os from "node:os";
 import path from "node:path";
+import { Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -251,15 +255,103 @@ async function installAsset(component, asset, work, target) {
   copyPayload(extracted, target);
 }
 
-async function download(url, destination) {
-  const response = await fetch(url, { redirect: "follow", headers: { "user-agent": "local-ai-studio-setup" } });
-  if (!response.ok || !response.body) fail(`Indirme basarisiz: HTTP ${response.status}`);
-  const handle = await fs.promises.open(destination, "w");
-  try {
-    for await (const chunk of response.body) await handle.write(chunk);
-  } finally {
-    await handle.close();
+/** Bu kadar sure hic veri gelmezse baglanti kopmus sayilir. */
+const STALL_MS = Number(process.env.STUDIO_DOWNLOAD_STALL_MS) || 60_000;
+const ATTEMPTS = 3;
+
+/**
+ * Buyuk arsivler (CUDA kutuphaneleri yuzlerce MB) icin: ilerleme satiri,
+ * takilma zaman asimi ve yeniden deneme. Eskiden indirme sessizdi ve
+ * baglanti koparsa sonsuza dek bekliyordu; kullanici donmus saniyordu.
+ */
+export async function download(url, destination) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await downloadOnce(url, destination);
+      return;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      if (attempt >= ATTEMPTS) fail(`Indirme basarisiz (${ATTEMPTS} deneme): ${reason}`);
+      console.warn(`\n  Indirme kesildi (${reason}); yeniden deneniyor (${attempt + 1}/${ATTEMPTS})...`);
+      await new Promise((resolve) => setTimeout(resolve, 3000 * attempt));
+    }
   }
+}
+
+/**
+ * Buyuk dosyalar icin fetch yerine http(s) modulu: Node'un fetch'i ayni
+ * sunucudan art arda buyuk indirmelerde ara sira "assert(!this.paused)"
+ * ile cokuyordu (motor + cudart ayni sunucudan arka arkaya iniyor).
+ * Yonlendirmeler (GitHub -> nesne deposu) elle izlenir.
+ */
+function openStream(url, redirects = 0) {
+  return new Promise((resolve, reject) => {
+    const client = url.startsWith("https:") ? https : http;
+    const request = client.get(url, { headers: { "user-agent": "local-ai-studio-setup" } }, (response) => {
+      const status = response.statusCode ?? 0;
+      if (status >= 300 && status < 400 && response.headers.location) {
+        response.resume();
+        if (redirects >= 8) return reject(new Error("cok fazla yonlendirme"));
+        resolve(openStream(new URL(response.headers.location, url).toString(), redirects + 1));
+        return;
+      }
+      if (status !== 200) {
+        response.resume();
+        reject(new Error(`HTTP ${status}`));
+        return;
+      }
+      resolve(response);
+    });
+    // Soket bu kadar sure sessiz kalirsa (baslik ya da veri gelmezse) kesilir.
+    request.setTimeout(STALL_MS, () => request.destroy(new Error("60 sn veri gelmedi")));
+    request.on("error", reject);
+  });
+}
+
+async function downloadOnce(url, destination) {
+  const response = await openStream(url);
+  const total = Number(response.headers["content-length"]) || 0;
+  const progress = createProgress();
+  let received = 0;
+  const counter = new Transform({
+    transform(chunk, _encoding, callback) {
+      received += chunk.length;
+      progress(received, total);
+      callback(null, chunk);
+    },
+  });
+  await pipeline(response, counter, fs.createWriteStream(destination));
+  if (total && received !== total) throw new Error(`eksik indi (${formatMb(received)} / ${formatMb(total)})`);
+  progress(received, total, true);
+}
+
+export function formatMb(bytes) {
+  return `${(bytes / 1048576).toFixed(1)} MB`;
+}
+
+/** "  %42  210.3 / 498.1 MB  6.2 MB/sn" -- ayni satiri saniyede bir gunceller. */
+export function progressLine(received, total, seconds) {
+  const speed = seconds > 0 ? `${formatMb(received / seconds)}/sn` : "";
+  if (!total) return `  ${formatMb(received)}  ${speed}`.trimEnd();
+  const percent = Math.min(100, Math.floor((received / total) * 100));
+  return `  %${percent}  ${formatMb(received)} / ${formatMb(total)}  ${speed}`.trimEnd();
+}
+
+function createProgress() {
+  const started = Date.now();
+  const tty = Boolean(process.stdout.isTTY);
+  // Konsolda ayni satir saniyede bir yenilenir; konsol degilse (log dosyasi)
+  // 10 sn'de bir yeni satir yazilir.
+  const every = tty ? 1000 : 10_000;
+  let last = 0;
+  return (received, total, done = false) => {
+    const now = Date.now();
+    if (!done && now - last < every) return;
+    last = now;
+    const line = progressLine(received, total, (now - started) / 1000);
+    if (tty) process.stdout.write(`\r${line.padEnd(60)}${done ? "\n" : ""}`);
+    else console.log(line);
+  };
 }
 
 function sha256(file) {
@@ -408,4 +500,9 @@ function fail(message) {
   process.exit(1);
 }
 
-main().catch((error) => fail(error instanceof Error ? error.message : String(error)));
+// Testler pickAsset gibi saf fonksiyonlari ice aktarabilsin diye yalnizca
+// dogrudan calistirilinca kurulum baslar.
+const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedDirectly) {
+  main().catch((error) => fail(error instanceof Error ? error.message : String(error)));
+}

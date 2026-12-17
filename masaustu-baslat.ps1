@@ -56,6 +56,24 @@ try {
   }
 } catch {}
 
+# Iki pencere ayni anda acilirsa (kurulumun sonunda acilan pencere + elle
+# tiklanan kisayol) ikisi de ayni motoru ayni klasore indirip birbirini
+# bozuyordu. Indirme adimi tek pencereye ait: ikinci pencere bekler, sonra
+# motor zaten kurulu oldugu icin indirmeyi atlar.
+$fetchLock = New-Object System.Threading.Mutex($false, "Local\LocalAIStudioMotorIndirme")
+$lockHeld = $false
+try {
+  $lockHeld = $fetchLock.WaitOne(0)
+  if (-not $lockHeld) {
+    Write-Host ""
+    Write-Host "  Baska bir Local AI Studio penceresi motorlari indiriyor; bitmesi bekleniyor..." -ForegroundColor Yellow
+    $lockHeld = $fetchLock.WaitOne()
+  }
+} catch [System.Threading.AbandonedMutexException] {
+  # Onceki pencere indirme sirasinda kapatildi; kilit artik bizde.
+  $lockHeld = $true
+}
+
 # Klasore degil motor dosyasina bakilir: yarim kalan indirme bos klasor
 # birakabiliyordu ve motor kurulu sanilip her acilista atlaniyordu.
 if (-not (Test-Path (Join-Path $engines "llama\llama-server.exe"))) {
@@ -70,6 +88,9 @@ if (-not (Test-Path (Join-Path $engines "whisper\whisper-cli.exe"))) {
   powershell -NoProfile -ExecutionPolicy Bypass -File $fetch whisper
   if ($LASTEXITCODE -ne 0) { Write-Host "  Ses motoru indirilemedi; sesle yazma bu durumda kapali kalir." -ForegroundColor Yellow }
 }
+
+if ($lockHeld) { $fetchLock.ReleaseMutex() }
+$fetchLock.Dispose()
 
 & (Join-Path $root "start.ps1")
 exit $LASTEXITCODE
