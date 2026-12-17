@@ -1,6 +1,9 @@
 # Tasinabilir Node.js calisma zamanini runtime\node altina indirir (Windows).
 # Sisteme hicbir sey kurmaz. Indirilen arsiv SHA256 ile dogrulanir.
 $ErrorActionPreference = "Stop"
+# Windows PowerShell 5.1: ilerleme cubugu Invoke-WebRequest'i on kat
+# yavaslatiyor; UseBasicParsing de "Script Execution Risk" sorusunu onler.
+$ProgressPreference = "SilentlyContinue"
 
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $target = Join-Path $root "runtime\node"
@@ -16,7 +19,7 @@ $arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "x64" }
 Write-Host "  [node] guncel LTS surumu sorgulaniyor..."
 $version = $fallbackVersion
 try {
-  $index = Invoke-RestMethod -Uri "https://nodejs.org/dist/index.json" -TimeoutSec 20
+  $index = Invoke-RestMethod -Uri "https://nodejs.org/dist/index.json" -TimeoutSec 20 -UseBasicParsing
   $lts = $index | Where-Object { $_.lts } | Select-Object -First 1
   if ($lts) { $version = $lts.version }
 } catch {
@@ -30,11 +33,11 @@ $work = Join-Path ([System.IO.Path]::GetTempPath()) ("studio-node-" + [Guid]::Ne
 New-Item -ItemType Directory -Path $work -Force | Out-Null
 
 try {
-  Write-Host "  [node] indiriliyor: $archive"
-  Invoke-WebRequest -Uri "$base/$archive" -OutFile (Join-Path $work $archive)
+  Write-Host "  [node] indiriliyor: $archive (~35 MB)"
+  Invoke-WebRequest -Uri "$base/$archive" -OutFile (Join-Path $work $archive) -UseBasicParsing
 
   Write-Host "  [node] SHA256 dogrulaniyor..."
-  $sums = (Invoke-WebRequest -Uri "$base/SHASUMS256.txt").Content -split "`n"
+  $sums = (Invoke-WebRequest -Uri "$base/SHASUMS256.txt" -UseBasicParsing).Content -split "`n"
   $line = $sums | Where-Object { $_.Trim().EndsWith(" $archive") } | Select-Object -First 1
   $expected = if ($line) { ($line -split "\s+")[0] } else { $null }
   $actual = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $work $archive)).Hash.ToLower()
